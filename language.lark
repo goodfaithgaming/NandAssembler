@@ -11,8 +11,8 @@ _NEWLINE: NEWLINE
 
 start: [line [(_NEWLINE+ [line])*]]
 
-line: [registers "="] operation [";" jump_target]
-    | jump_target
+line: [registers "="] operation [";" jump_condition]
+    | jump_condition
 
 REGISTER : A
          | D
@@ -57,13 +57,13 @@ xor: x "^" REGISTER
 sub: [x] "-" y
 add: x "+" y
 
-jump_target: JLT
-           | JEQ
-           | JGT
-           | JLE
-           | JNE
-           | JGE
-           | JMP
+jump_condition: JLT
+              | JEQ
+              | JGT
+              | JLE
+              | JNE
+              | JGE
+              | JMP
 
 JLT: "JLT" // 100
 JEQ: "JEQ" // 010

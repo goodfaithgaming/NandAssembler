@@ -1,4 +1,4 @@
-  D, A = 15 # useless
+  D, A = 15 # invalid, but will parse initially
 A = 2   
 
 # increment D

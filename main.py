@@ -30,6 +30,14 @@ class NandTransformer(Transformer):
     def REGISTER(self, n):
         (n,) = n
         return n
+    
+    JLT = lambda self, _: 0b100
+    JEQ = lambda self, _: 0b010
+    JGT = lambda self, _: 0b001
+    JLE = lambda self, _: 0b110
+    JNE = lambda self, _: 0b101
+    JGE = lambda self, _: 0b011
+    JMP = lambda self, _: 0b111
 
 
 parser = argparse.ArgumentParser(
