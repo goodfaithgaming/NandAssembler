@@ -1,0 +1,7 @@
+  D, A = 15 # useless
+A = 2   
+
+# increment D
+ D = D + 1
+# jump:
+JMP

@@ -1,0 +1,74 @@
+%import common.WS_INLINE
+%import common.NEWLINE
+%import common.DIGIT
+%import common.HEXDIGIT
+%ignore WS_INLINE
+
+%import common.SH_COMMENT
+%ignore SH_COMMENT
+
+_NEWLINE: NEWLINE
+
+start: [line [(_NEWLINE+ [line])*]]
+
+line: [registers "="] operation [";" jump_target]
+    | jump_target
+
+REGISTER : A
+         | D
+         | STAR_A
+
+A: "A"
+D: "D"
+STAR_A: "*A"
+
+x: REGISTER
+ | "0"
+
+y: REGISTER
+ | "1" -> one
+
+int_literal: HEX_LITERAL -> hex
+           | DECIMAL_LITERAL -> decimal
+           | BINARY_LITERAL -> binary
+           | OCTAL_LITERAL -> octal
+
+HEX_LITERAL: "0x" HEXDIGIT+
+DECIMAL_LITERAL: DIGIT+
+BINARY_LITERAL: "0b" BINARY_DIGIT+
+OCTAL_LITERAL: "0o" OCTAL_DIGIT+
+BINARY_DIGIT: "0".."1"
+OCTAL_DIGIT: "0".."7"
+
+registers: REGISTER ([","] REGISTER)*
+
+?operation: int_literal
+         | and
+         | or
+         | not
+         | xor
+         | sub
+         | add
+
+and: x "&" REGISTER
+or: x "|" REGISTER
+not: "~" x
+xor: x "^" REGISTER
+sub: [x] "-" y
+add: x "+" y
+
+jump_target: JLT
+           | JEQ
+           | JGT
+           | JLE
+           | JNE
+           | JGE
+           | JMP
+
+JLT: "JLT" // 100
+JEQ: "JEQ" // 010
+JGT: "JEQ" // 001
+JLE: "JLE" // 110
+JNE: "JNE" // 101
+JGE: "JGE" // 011
+JMP: "JMP" // 111
