@@ -39,6 +39,11 @@ class NandTransformer(Transformer):
     JGE = lambda self, _: 0b011
     JMP = lambda self, _: 0b111
 
+class Instruction:
+    def __init__(self, registers, operation, jump_condition):
+        self.registers = registers
+        self.operation = operation
+        self.jump_condition = jump_condition
 
 parser = argparse.ArgumentParser(
     prog="NandAssembler",

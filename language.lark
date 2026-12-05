@@ -11,7 +11,7 @@ _NEWLINE: NEWLINE
 
 start: [line [(_NEWLINE+ [line])*]]
 
-line: [registers "="] operation [";" jump_condition]
+line: [registers "="] _operation [";" jump_condition]
     | jump_condition
 
 REGISTER : A
@@ -22,11 +22,11 @@ A: "A"
 D: "D"
 STAR_A: "*A"
 
-x: REGISTER
+X: REGISTER
  | "0"
 
-y: REGISTER
- | "1" -> one
+Y: REGISTER
+ | "1"
 
 int_literal: HEX_LITERAL -> hex
            | DECIMAL_LITERAL -> decimal
@@ -42,20 +42,20 @@ OCTAL_DIGIT: "0".."7"
 
 registers: REGISTER ([","] REGISTER)*
 
-?operation: int_literal
-         | and
-         | or
-         | not
-         | xor
-         | sub
-         | add
+_operation: int_literal
+          | and
+          | or
+          | not
+          | xor
+          | sub
+          | add
 
-and: x "&" REGISTER
-or: x "|" REGISTER
-not: "~" x
-xor: x "^" REGISTER
-sub: [x] "-" y
-add: x "+" y
+and: X "&" REGISTER
+or: X "|" REGISTER
+not: "~" X
+xor: X "^" REGISTER
+sub: [X] "-" Y
+add: X "+" Y
 
 jump_condition: JLT
               | JEQ
