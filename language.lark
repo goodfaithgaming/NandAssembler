@@ -2,6 +2,7 @@
 %import common.NEWLINE
 %import common.DIGIT
 %import common.HEXDIGIT
+%import common.CNAME
 %ignore WS_INLINE
 
 %import common.SH_COMMENT
@@ -9,12 +10,31 @@
 
 _NEWLINE: NEWLINE
 
-start: [line _dirty_line*]
+start: _NEWLINE* [labeled_line _dirty_line*]
 
-_dirty_line: _NEWLINE+ line
+_dirty_line: _NEWLINE+ labeled_line
 
-line: [registers "="] _operation [";" jump_condition]
-    | [[registers "="] _operation ";"] jump_condition
+?labeled_line: (label _NEWLINE+)* line
+             | define
+
+?line: data_instruction
+     | alu_instruction
+     | plain_jump
+
+data_instruction: "A" "=" constant
+                | "A" "=" int_literal
+
+alu_instruction: [registers "="] _operation [";" jump_condition]
+
+plain_jump: jump_condition
+
+define: _DEFINE CNAME int_literal
+label: _LABEL CNAME [":"]
+
+_DEFINE: /define/
+_LABEL: /label/
+
+constant: CNAME
 
 REGISTER: A
         | D
@@ -44,20 +64,19 @@ OCTAL_DIGIT: "0".."7"
 
 registers: REGISTER ([","] REGISTER)*
 
-_operation: and
-          | or
-          | not
-          | xor
-          | sub
-          | add
-          | int_literal
+_operation: op_and
+          | op_or
+          | op_not
+          | op_xor
+          | op_sub
+          | op_add
 
-and: X "&" REGISTER
-or: X "|" REGISTER
-not: "~" X
-xor: X "^" REGISTER
-sub: [X] "-" Y
-add: [X "+"] Y
+op_and: X ["&" REGISTER]
+op_or: X "|" REGISTER
+op_not: "~" X
+op_xor: X "^" REGISTER
+op_sub: [X] "-" Y
+op_add: [X "+"] Y
 
 jump_condition: JLT
               | JEQ

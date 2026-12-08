@@ -1,10 +1,10 @@
 import argparse
 import struct
 
-from lark import Lark, Transformer
+import lark
 
 
-class NandTransformer(Transformer):
+class NandTransformer(lark.Transformer):
     def hex(self, n):
         (n,) = n
         return int(n, base=16)
@@ -28,6 +28,9 @@ class NandTransformer(Transformer):
         else:
             raise ValueError("Duplicate target registers")
     
+    def CNAME(self, n):
+        return str(n)
+    
     def REGISTER(self, n):
         (n,) = n
         return n
@@ -40,29 +43,39 @@ class NandTransformer(Transformer):
         (n,) = n
         return n
     
-    def add(self, n):
+    def op_add(self, n):
         if len(n) == 2:
             return Operation(n[0],n[1], "add")
         else:
             return Operation("0", n[0], "add")
     
-    def sub(self, n):
+    def op_sub(self, n):
         if len(n) == 2:
             return Operation(n[0],n[1], "sub")
         else:
             return Operation("0", n[0], "sub")
     
-    def line(self, children):
-        if len(children) == 1:
-            return Instruction(None, None, children[0].children[0])
-        elif len(children) == 2:
-            return Instruction(None, *children)
+    def op_and(self, n):
+        if n[1] == None:
+            return Operation(n[0],"A", "and")
         else:
-            return Instruction(*children)
+            return Operation(n[0], n[1], "and")
     
+    def op_or(self, n):
+        return Operation(n[0], n[1], "or")
+    
+    def op_xor(self, n):
+        return Operation(n[0], n[1], "xor")
+    
+    def op_not(self, n):
+        return Operation(n[0], None, "not")
+
     def jump_condition(self, n):
         (n,) = n
         return n
+    
+    def constant(self, children):
+        return children[0]
 
     JLT = lambda self, _: 0b100
     JEQ = lambda self, _: 0b010
@@ -72,32 +85,67 @@ class NandTransformer(Transformer):
     JGE = lambda self, _: 0b011
     JMP = lambda self, _: 0b111
 
-class Instruction:
-    def __init__(self, registers, operation, jump_condition):
-        self.registers = registers
-        self.operation = operation
-        if jump_condition is not None:
-            self.jump_condition = jump_condition
-        else:
-            self.jump_condition = 0
+    def data_instruction(self, children):
+        return DataInstruction(children[0])
     
-    def to_int(self):
-        if isinstance(self.operation, int):
-            if (self.registers == {"A"}) and  (0x8000 > self.operation >= 0):
-                return self.operation
-            elif self.operation == 0:
-                return 0x80c0 + reg_bits(self.registers) + self.jump_condition
-            elif self.operation == 1:
-                return 0x85c0 + reg_bits(self.registers) + self.jump_condition
-            else:
-                raise NotImplementedError("Numeric operation " + str(self.registers) + " = " + str(self.operation) + " is either invalid, or not implemented.")
-        else:
-            if not (self.operation is None):
-                return 0x8000 + reg_bits(self.registers) + self.operation.to_int() + self.jump_condition
-            else:
-                return 0x8000 + reg_bits(self.registers) + self.jump_condition
-            
+    def alu_instruction(self, children):
+        return ALUInstruction(*children)
+    
+    def plain_jump(self,children):
+        return ALUInstruction(None, Operation("0", "D", "add"), children[0])
+    
+    def labeled_line(self,children):
+        for label in children[0:-1]:
+            children[-1].add_label(label)
+        return children[-1]
+    
+    def label(self,children):
+        definitions[children[0]] = None
+        return children[0]
 
+    def define(self, children):
+        if children[0] not in definitions:
+            definitions[children[0]] = children[1]
+        else:
+            raise RuntimeError("`define` cannot be called twice, please remove constant " + children[0])
+        return lark.visitors.Discard
+
+class ALUInstruction:
+    def __init__(self, registers, operation, jump_condition):
+        self.registers = registers or {}
+        self.operation = operation
+        self.labels = []
+        self.jump_condition = jump_condition or 0
+
+    def to_int(self):
+        return 0x8000 + reg_bits(self.registers) + self.operation.to_int() + self.jump_condition
+
+    def add_label(self, label):
+        self.labels.append(label)
+    
+    def get_labels(self):
+        return self.labels
+    
+    def resolve_const(self, constants):
+        pass
+            
+class DataInstruction:
+    def __init__(self, value):
+        self.value = value
+        self.labels = []
+
+    def to_int(self):
+        return self.value
+
+    def add_label(self, label):
+        self.labels.append(label)
+    
+    def get_labels(self):
+        return self.labels
+    
+    def resolve_const(self, constants):
+        if isinstance(self.value, str) and (self.value in constants) and (constants[self.value] is not None):
+            self.value = constants[self.value]
 
 class Operation:
     def __init__(self, x, y, op):
@@ -162,14 +210,31 @@ args = parser.parse_args()
 with open("language.lark", "r", encoding="utf-8") as file:
     syntax = file.read()
 
-nandgame_parser = Lark(syntax, start="start")
+nandgame_parser = lark.Lark(syntax, start="start")
 
 with open(args.input, "r", encoding="utf-8") as file:
     tree = nandgame_parser.parse(file.read())
 
+definitions = {}
+
 transformed_tree = NandTransformer().transform(tree)
 
+labels = {}
+
 instruction_list = transformed_tree.children
+
+for i in range(len(instruction_list) - 1, -1, -1):
+    instruction_list[i].resolve_const(definitions)
+
+for i in range(len(instruction_list) - 1, -1, -1):
+    for label in instruction_list[i].get_labels():
+        labels[label] = i
+
+for i in range(len(instruction_list) - 1, -1, -1):
+    instruction_list[i].resolve_const(labels)
+    for label in instruction_list[i].get_labels():
+        labels[label] = i
+
 
 bytecode = bytearray()
 
