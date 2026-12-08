@@ -1,5 +1,5 @@
-import struct
 import argparse
+import struct
 
 from lark import Lark, Transformer
 
