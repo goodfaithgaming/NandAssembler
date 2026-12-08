@@ -9,14 +9,16 @@
 
 _NEWLINE: NEWLINE
 
-start: [line [(_NEWLINE+ [line])*]]
+start: [line _dirty_line*]
+
+_dirty_line: _NEWLINE+ line
 
 line: [registers "="] _operation [";" jump_condition]
-    | jump_condition
+    | [[registers "="] _operation ";"] jump_condition
 
-REGISTER : A
-         | D
-         | STAR_A
+REGISTER: A
+        | D
+        | STAR_A
 
 A: "A"
 D: "D"
@@ -42,20 +44,20 @@ OCTAL_DIGIT: "0".."7"
 
 registers: REGISTER ([","] REGISTER)*
 
-_operation: int_literal
-          | and
+_operation: and
           | or
           | not
           | xor
           | sub
           | add
+          | int_literal
 
 and: X "&" REGISTER
 or: X "|" REGISTER
 not: "~" X
 xor: X "^" REGISTER
 sub: [X] "-" Y
-add: X "+" Y
+add: [X "+"] Y
 
 jump_condition: JLT
               | JEQ
