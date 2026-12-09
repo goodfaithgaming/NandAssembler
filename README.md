@@ -4,5 +4,7 @@ Assembles a (hopefully) superset of the valid Nandgame programs into bytecode su
 
 
 TODO:
-- Labels
-- DEFINE
+- Unit tests
+- Finding somebody to write test cases
+- `raw` keyword (does what it says on the tin, not available in strict mode)
+- Make strict mode work (should cut down accepted inputs to only those the original assembler supports)
