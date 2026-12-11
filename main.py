@@ -91,6 +91,9 @@ class NandTransformer(lark.Transformer):
     def alu_instruction(self, children):
         return ALUInstruction(*children)
     
+    def raw_instruction(self,children):
+        return RawInstruction(children[0])
+    
     def plain_jump(self,children):
         return ALUInstruction(None, Operation("0", "D", "add"), children[0])
     
@@ -146,6 +149,23 @@ class DataInstruction:
     def resolve_const(self, constants):
         if isinstance(self.value, str) and (self.value in constants) and (constants[self.value] is not None):
             self.value = constants[self.value]
+
+class RawInstruction:
+    def __init__(self, value):
+        self.value = value
+        self.labels = []
+
+    def to_int(self):
+        return self.value
+
+    def add_label(self, label):
+        self.labels.append(label)
+    
+    def get_labels(self):
+        return self.labels
+    
+    def resolve_const(self, constants):
+        pass
 
 class Operation:
     def __init__(self, x, y, op):

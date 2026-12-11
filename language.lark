@@ -18,6 +18,7 @@ _dirty_line: _NEWLINE+ labeled_line
              | define
 
 ?line: data_instruction
+     | raw_instruction
      | alu_instruction
      | plain_jump
 
@@ -30,9 +31,11 @@ plain_jump: jump_condition
 
 define: _DEFINE CNAME int_literal
 label: _LABEL CNAME [":"]
+raw_instruction: _RAW int_literal
 
-_DEFINE: /define/
-_LABEL: /label/
+_DEFINE: /define/i
+_LABEL: /label/i
+_RAW: /raw/i
 
 constant: CNAME
 
